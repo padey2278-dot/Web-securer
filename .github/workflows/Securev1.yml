@@ -1,0 +1,34 @@
+name: Aditya-RDP-Tailscale
+on: 
+  workflow_dispatch: 
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Preparing V-Hyper & GPU Optimization
+        run: |
+          Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRestart
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          
+      - name: Installing Tailscale
+        run: |
+          Invoke-WebRequest https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe -OutFile tailscale-setup.exe
+          Start-Process tailscale-setup.exe -ArgumentList "/quiet" -Wait
+          
+      - name: Connecting to Boss Kuze Network
+        run: |
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey=${{ secrets.TAILSCALE_AUTH_KEY }} --accept-routes
+          
+      - name: Creating Admin User
+        run: |
+          net user Aditya "SoloSlayer@123" /add
+          net localgroup administrators Aditya /add
+          
+      - name: RDP Keep Alive Loop
+        run: |
+          $i = 0; while($i -lt 360){ Write-Host "Slayer Bot Monitoring RDP... ($i min)"; Start-Sleep -Seconds 60; $i++ }
+          
